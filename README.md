@@ -46,8 +46,6 @@ python -m unittest discover -s tests -v
 | 去掉引导与 HR 预训练 | 42.11 | 0.9898 | 33.74 | 0.9517 |
 | **PriorFuse-SR** | **42.73** | **0.9908** | **34.07** | **0.9546** |
 
-完整模型额外使用 HR 预训练，总训练量不等于基线；联合消融不能单独区分引导与预训练的贡献。评价口径见 [docs/RESULTS.md](docs/RESULTS.md)。
-
 ## 代码入口
 
 ```text
