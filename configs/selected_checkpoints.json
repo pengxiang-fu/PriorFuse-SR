@@ -1,0 +1,42 @@
+{
+  "x2/cpnet_full": {
+    "checkpoint": "runs/x2/priorfuse/last.pt",
+    "validation_report": "runs/x2/priorfuse/validation_010000/report.json"
+  },
+  "x2/cpnet_scratch": {
+    "checkpoint": "runs/x2/ablation/last.pt",
+    "validation_report": "runs/x2/ablation/validation_010000/report.json"
+  },
+  "x2/swinir": {
+    "checkpoint": "runs/x2/swinir/last.pt",
+    "validation_report": "runs/x2/swinir/validation_010000/report.json"
+  },
+  "x2/vdsr": {
+    "checkpoint": "runs/x2/vdsr/last.pt",
+    "validation_report": "runs/x2/vdsr/validation_010000/report.json"
+  },
+  "x2/bicubic": {
+    "checkpoint": null,
+    "validation_report": "runs/x2/bicubic/validation_010000/report.json"
+  },
+  "x4/cpnet_full": {
+    "checkpoint": "runs/x4/priorfuse/last.pt",
+    "validation_report": "runs/x4/priorfuse/validation_010000/report.json"
+  },
+  "x4/cpnet_scratch": {
+    "checkpoint": "runs/x4/ablation/last.pt",
+    "validation_report": "runs/x4/ablation/validation_010000/report.json"
+  },
+  "x4/swinir": {
+    "checkpoint": "runs/x4/swinir/last.pt",
+    "validation_report": "runs/x4/swinir/validation_010000/report.json"
+  },
+  "x4/vdsr": {
+    "checkpoint": "runs/x4/vdsr/last.pt",
+    "validation_report": "runs/x4/vdsr/validation_010000/report.json"
+  },
+  "x4/bicubic": {
+    "checkpoint": null,
+    "validation_report": "runs/x4/bicubic/validation_010000/report.json"
+  }
+}

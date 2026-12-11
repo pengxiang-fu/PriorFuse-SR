@@ -1,0 +1,75 @@
+{
+  "name": "PriorFuse-SR-without-guidance-and-HR-pretraining",
+  "seed": 2026,
+  "data": {
+    "manifest": "data/ixi_t2.json",
+    "patch": 64,
+    "augment": true,
+    "inverse": "magnitude"
+  },
+  "model": {
+    "dim": 96,
+    "heads": 6,
+    "window": 8,
+    "encoder_depths": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "decoder_depths": [
+      6,
+      6
+    ],
+    "mlp_ratio": 2,
+    "codebook_size": 1024,
+    "beta": 0.25,
+    "vq_chunk": 4096,
+    "gate": "multiply",
+    "fusion": "ccafm",
+    "channel_normalization": "cosine_softmax"
+  },
+  "training": {
+    "batch_size": 4,
+    "betas": [
+      0.9,
+      0.99
+    ],
+    "workers": 4,
+    "tf32": false,
+    "checkpoint_every": 5000,
+    "validate_every": 5000,
+    "validation_count": 16,
+    "stage1": {
+      "steps": 100000,
+      "lr": 0.0002,
+      "milestones": [
+        50000,
+        75000,
+        90000
+      ],
+      "warmup": 1000
+    },
+    "stage2": {
+      "steps": 10000,
+      "lr": 0.0002,
+      "milestones": [
+        5000,
+        7500,
+        9000
+      ],
+      "warmup": 1000
+    },
+    "codebook_init": "train_kmeans",
+    "transformer_init_std": 0.02
+  },
+  "variant": {
+    "version": 7,
+    "mode": "no_guide"
+  },
+  "ablation": {
+    "initialization": "random_no_guide",
+    "HRpretraining_steps": 0,
+    "question": "Effect of HRpretraining in otherwise identical no-guide CPNet"
+  }
+}

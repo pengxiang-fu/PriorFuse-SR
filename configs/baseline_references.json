@@ -1,0 +1,267 @@
+{
+  "cpnet_full": {
+    "checkpoint": "runs/x4/priorfuse/last.pt",
+    "step": 10000,
+    "scale": 4,
+    "origin": {
+      "checkpoint": "runs/hr_prior_100k.pt",
+      "sha256": "62e3728c9a82e51052733a76eb29b06388459bc0e2b494c9f99898bcf3465dd6",
+      "step": 100000
+    },
+    "config": {
+      "name": "CPNet-10k-budget-LR-decay",
+      "seed": 2026,
+      "data": {
+        "manifest": "data/ixi_t2.json",
+        "patch": 64,
+        "augment": true,
+        "inverse": "magnitude"
+      },
+      "model": {
+        "dim": 96,
+        "heads": 6,
+        "window": 8,
+        "encoder_depths": [
+          6,
+          6,
+          6,
+          6
+        ],
+        "decoder_depths": [
+          6,
+          6
+        ],
+        "mlp_ratio": 2,
+        "codebook_size": 1024,
+        "beta": 0.25,
+        "vq_chunk": 4096,
+        "gate": "multiply",
+        "fusion": "ccafm",
+        "channel_normalization": "cosine_softmax"
+      },
+      "training": {
+        "batch_size": 4,
+        "betas": [
+          0.9,
+          0.99
+        ],
+        "workers": 4,
+        "tf32": false,
+        "checkpoint_every": 5000,
+        "validate_every": 5000,
+        "validation_count": 16,
+        "stage1": {
+          "steps": 100000,
+          "lr": 0.0002,
+          "milestones": [
+            50000,
+            75000,
+            90000
+          ],
+          "warmup": 1000
+        },
+        "stage2": {
+          "steps": 10000,
+          "lr": 0.0002,
+          "milestones": [
+            5000,
+            7500,
+            9000
+          ],
+          "warmup": 1000
+        },
+        "codebook_init": "train_kmeans",
+        "transformer_init_std": 0.02
+      }
+    }
+  },
+  "cpnet_scratch": {
+    "checkpoint": "runs/x4/ablation/last.pt",
+    "step": 10000,
+    "scale": 4,
+    "origin": null,
+    "config": {
+      "name": "CPNet-no-guide-without-HRpretraining-10k",
+      "seed": 2026,
+      "data": {
+        "manifest": "data/ixi_t2.json",
+        "patch": 64,
+        "augment": true,
+        "inverse": "magnitude"
+      },
+      "model": {
+        "dim": 96,
+        "heads": 6,
+        "window": 8,
+        "encoder_depths": [
+          6,
+          6,
+          6,
+          6
+        ],
+        "decoder_depths": [
+          6,
+          6
+        ],
+        "mlp_ratio": 2,
+        "codebook_size": 1024,
+        "beta": 0.25,
+        "vq_chunk": 4096,
+        "gate": "multiply",
+        "fusion": "ccafm",
+        "channel_normalization": "cosine_softmax"
+      },
+      "training": {
+        "batch_size": 4,
+        "betas": [
+          0.9,
+          0.99
+        ],
+        "workers": 4,
+        "tf32": false,
+        "checkpoint_every": 5000,
+        "validate_every": 5000,
+        "validation_count": 16,
+        "stage1": {
+          "steps": 100000,
+          "lr": 0.0002,
+          "milestones": [
+            50000,
+            75000,
+            90000
+          ],
+          "warmup": 1000
+        },
+        "stage2": {
+          "steps": 10000,
+          "lr": 0.0002,
+          "milestones": [
+            5000,
+            7500,
+            9000
+          ],
+          "warmup": 1000
+        },
+        "codebook_init": "train_kmeans",
+        "transformer_init_std": 0.02
+      },
+      "variant": {
+        "version": 7,
+        "mode": "no_guide"
+      },
+      "ablation": {
+        "initialization": "random_no_guide",
+        "HRpretraining_steps": 0,
+        "question": "Effect of HRpretraining in otherwise identical no-guide CPNet"
+      }
+    }
+  },
+  "swinir": {
+    "checkpoint": "runs/x4/swinir/last.pt",
+    "step": 10000,
+    "scale": 4,
+    "origin": null,
+    "config": {
+      "name": "Official-SwinIR-grayscale-same-grid-MRI-x4-10k",
+      "seed": 2026,
+      "acquisition_scale": 4,
+      "model": {
+        "img_size": 64,
+        "patch_size": 1,
+        "in_chans": 1,
+        "embed_dim": 180,
+        "depths": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "num_heads": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "window_size": 8,
+        "mlp_ratio": 2,
+        "qkv_bias": true,
+        "drop_rate": 0,
+        "attn_drop_rate": 0,
+        "drop_path_rate": 0.1,
+        "ape": false,
+        "patch_norm": true,
+        "use_checkpoint": false,
+        "upscale": 1,
+        "img_range": 1,
+        "upsampler": "",
+        "resi_connection": "1conv"
+      },
+      "data": {
+        "manifest": "data/ixi_t2.json",
+        "patch": 64,
+        "augment": true,
+        "inverse": "magnitude"
+      },
+      "training": {
+        "steps": 10000,
+        "batch_size": 4,
+        "workers": 4,
+        "lr": 0.0002,
+        "betas": [
+          0.9,
+          0.99
+        ],
+        "warmup": 1000,
+        "milestones": [
+          5000,
+          7500,
+          9000
+        ],
+        "tf32": false,
+        "checkpoint_every": 5000,
+        "loss": "L1",
+        "pretraining_steps": 0
+      },
+      "upstream": {
+        "repository": "https://github.com/JingyunLiang/SwinIR",
+        "commit": "6545850fbf8df298df73d81f3e8cba638787c8bd",
+        "change": "Single import line: replace three timm helpers with equivalent local torch helpers; original source and Apache2 license retained",
+        "MRI_adaptation": "Official grayscale x1 restoration branch on same240x240 Fourier-zero-filled LR; acquisition remains x4; not a nativeLR pixelshuffle-SR replication"
+      }
+    }
+  },
+  "vdsr": {
+    "checkpoint": "runs/x4/vdsr/last.pt",
+    "step": 10000,
+    "scale": 4,
+    "origin": null,
+    "config": {
+      "architecture": "VDSR20conv64ch-singlechannel",
+      "seed": 2026,
+      "steps": 10000,
+      "scale": 4,
+      "batch_size": 4,
+      "patch": 64,
+      "lr": 0.0002,
+      "betas": [
+        0.9,
+        0.99
+      ],
+      "warmup": 1000,
+      "milestones": [
+        200000,
+        250000,
+        270000,
+        290000
+      ],
+      "loss": "L1",
+      "inverse": "magnitude",
+      "pretraining_steps": 0,
+      "deviations_from_original": "MRI Fourier LR, Adam/L1/warmup instead of original SGD/MSE protocol"
+    }
+  }
+}

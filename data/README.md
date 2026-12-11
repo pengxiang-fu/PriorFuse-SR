@@ -1,0 +1,1 @@
+Data are not redistributed. Prepare the preprocessed IXI T2 brain volumes with scripts/prepare_ixi.py. See docs/REPRODUCE.md for the exact cohort, split and preprocessing. The generated ixi_t2.json manifest and cached arrays remain local.
