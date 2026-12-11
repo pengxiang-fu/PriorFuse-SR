@@ -4,10 +4,10 @@ The reported joint ablation trains this model from random initialization;
 it removes both guidance and HR pretraining.
 """
 import torch
-from .model import CPNet
+from .model import PriorFuseSR
 
 
-class NoGuideCPNet(CPNet):
+class NoGuidePriorFuseSR(PriorFuseSR):
 
     def forward(self,image):
         if self.stage==1:return super().forward(image)

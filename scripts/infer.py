@@ -6,9 +6,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import nibabel as nib
 import numpy as np
 import torch
-from cpnet.data import kspace_degrade
-from cpnet.variants import build_model
-from cpnet.io import atomic_json, sha256
+from priorfuse.data import kspace_degrade
+from priorfuse.variants import build_model
+from priorfuse.io import atomic_json, sha256
 
 
 def main():

@@ -26,7 +26,6 @@
     "beta": 0.25,
     "vq_chunk": 4096,
     "gate": "multiply",
-    "fusion": "ccafm",
     "channel_normalization": "cosine_softmax"
   },
   "training": {

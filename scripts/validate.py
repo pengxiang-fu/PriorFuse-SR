@@ -4,11 +4,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import torch
-from cpnet.bicubic import FourierLatticeBicubic
-from cpnet.classic_baseline import VDSR
-from cpnet.data import IXISlices
-from cpnet.swinir import build_swinir
-from cpnet.variants import build_model
+from priorfuse.bicubic import FourierLatticeBicubic
+from priorfuse.classic_baseline import VDSR
+from priorfuse.data import IXISlices
+from priorfuse.swinir import build_swinir
+from priorfuse.variants import build_model
 from scripts.classic_baseline import configure, evaluate
 
 
@@ -43,7 +43,7 @@ def main():
         model.load_state_dict(state['model'], strict=True)
     dataset = IXISlices(args.manifest, 'val', args.scale, inverse='magnitude')
     report = evaluate(model.to(device), dataset, device, args.output,
-                      cpnet=args.method in ('priorfuse', 'ablation'))
+                      priorfuse=args.method in ('priorfuse', 'ablation'))
     print(report['means'])
 
 

@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import torch
 from skimage.metrics import structural_similarity
-from cpnet.data import IXISlices
-from cpnet.io import atomic_json, sha256
-from cpnet.variants import build_model
+from priorfuse.data import IXISlices
+from priorfuse.io import atomic_json, sha256
+from priorfuse.variants import build_model
 
 
 def scores(hr, prediction):

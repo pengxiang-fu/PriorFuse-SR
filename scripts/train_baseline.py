@@ -11,10 +11,10 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
-from cpnet.classic_baseline import VDSR
-from cpnet.swinir import build_swinir,source_paths
-from cpnet.data import IXISlices,StepSampler
-from cpnet.io import atomic_json,save_checkpoint,sha256,source_hashes
+from priorfuse.classic_baseline import VDSR
+from priorfuse.swinir import build_swinir,source_paths
+from priorfuse.data import IXISlices,StepSampler
+from priorfuse.io import atomic_json,save_checkpoint,sha256,source_hashes
 from scripts.classic_baseline import configure,evaluate
 from scripts.train import make_scheduler
 
@@ -79,7 +79,7 @@ def main():
     metadata={'method':a.method,'scale':a.scale,'steps':a.steps,'config':cfg,'manifest_sha256':manifest_hash,
               'source_hashes':hashes,
               'parameters':sum(p.numel() for p in model.parameters()),'job_id':os.environ.get('SLURM_JOB_ID'),
-              'device':str(device),'schedule_note':'Preserves each method archived x4 LR schedule; VDSR does not use the CPNet 5k/7.5k/9k decay',
+              'device':str(device),'schedule_note':'Preserves each method archived x4 LR schedule; VDSR does not use the PriorFuseSR 5k/7.5k/9k decay',
               'diagnostic':a.steps!=10000}
     atomic_json(dest/'metadata.json',metadata)
     data=IXISlices(manifest,'train',a.scale,data_cfg['patch'],data_cfg['augment'],cfg['seed'],inverse=data_cfg['inverse'])

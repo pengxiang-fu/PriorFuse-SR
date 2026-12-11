@@ -99,7 +99,7 @@ done
 
 VDSR、SwinIR 均随机初始化，使用相同划分、傅里叶退化、patch、增强、Adam/L1，训练 10,000 步。SwinIR 使用单通道、同网格 restoration head（upscale=1），采集退化仍为 ×2/×4。VDSR 保留原实验的 warmup 后恒定学习率；SwinIR 在 5k/7.5k/9k 减半。数值配置见 `configs/baselines.json`。
 
-Bicubic 无需训练。`cpnet/bicubic.py` 从傅里叶退化得到原生 LR 栅格样本，再按一致采样位置双三次插值；不能直接把零填充 LR 当成 Bicubic 输出。
+Bicubic 无需训练。`priorfuse/bicubic.py` 从傅里叶退化得到原生 LR 栅格样本，再按一致采样位置双三次插值；不能直接把零填充 LR 当成 Bicubic 输出。
 
 ## 7. 验证、冻结与测试
 

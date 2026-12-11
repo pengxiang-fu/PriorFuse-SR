@@ -4,8 +4,8 @@ import unittest
 import numpy as np
 import torch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from cpnet.bicubic import FourierLatticeBicubic
-from cpnet.data import kspace_degrade
+from priorfuse.bicubic import FourierLatticeBicubic
+from priorfuse.data import kspace_degrade
 
 
 class BicubicTests(unittest.TestCase):

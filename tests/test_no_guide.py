@@ -3,8 +3,8 @@ from pathlib import Path
 import unittest
 import torch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from cpnet.model import CPNet
-from cpnet.variants import build_model
+from priorfuse.model import PriorFuseSR
+from priorfuse.variants import build_model
 
 
 def config():
@@ -16,13 +16,13 @@ class NoGuideTests(unittest.TestCase):
     def setUp(self):torch.set_num_threads(1);torch.manual_seed(2026)
 
     def test_same_parameters_HR_forward_and_strict_initialization(self):
-        cfg=config();base=CPNet(cfg['model']).set_stage(1).eval();ab=build_model(cfg).set_stage(1).eval()
+        cfg=config();base=PriorFuseSR(cfg['model']).set_stage(1).eval();ab=build_model(cfg).set_stage(1).eval()
         ab.load_state_dict(base.state_dict(),strict=True)
         self.assertEqual(sum(p.numel() for p in base.parameters()),sum(p.numel() for p in ab.parameters()))
         x=torch.rand(2,1,16,20);torch.testing.assert_close(base(x)[0],ab(x)[0],rtol=0,atol=0)
 
     def test_stage2_equals_zero_prior_and_ignores_codebook_values(self):
-        cfg=config();base=CPNet(cfg['model']).set_stage(2).eval();ab=build_model(cfg).set_stage(2).eval();ab.load_state_dict(base.state_dict())
+        cfg=config();base=PriorFuseSR(cfg['model']).set_stage(2).eval();ab=build_model(cfg).set_stage(2).eval();ab.load_state_dict(base.state_dict())
         x=torch.rand(1,1,16,20)
         hook=base.quantizer.register_forward_hook(lambda mod,args,out:(torch.zeros_like(out[0]),out[1],out[2]))
         torch.testing.assert_close(base(x)[0],ab(x)[0],rtol=0,atol=0);hook.remove()

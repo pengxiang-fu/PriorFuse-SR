@@ -5,7 +5,7 @@ from pathlib import Path
 import random
 import numpy as np
 import torch
-from cpnet.io import atomic_json
+from priorfuse.io import atomic_json
 from scripts.evaluate import scores
 
 def configure(seed, device):
@@ -26,7 +26,7 @@ def indices_for_subjects(dataset):
 
 
 @torch.inference_mode()
-def evaluate(model, dataset, device, destination, cpnet=False):
+def evaluate(model, dataset, device, destination, priorfuse=False):
     model.eval()
     grouped = defaultdict(list)
     destination = Path(destination)
@@ -36,7 +36,7 @@ def evaluate(model, dataset, device, destination, cpnet=False):
             sample = dataset[i]
             hr = sample['hr'][0].numpy()
             output = model(sample['lr'][None].to(device))
-            prediction = (output[0] if cpnet else output)[0, 0].cpu().numpy()
+            prediction = (output[0] if priorfuse else output)[0, 0].cpu().numpy()
             if not np.isfinite(prediction).all():
                 raise FloatingPointError('Nonfinite validation prediction')
             row = {'subject': sample['subject'], 'slice': sample['slice'],

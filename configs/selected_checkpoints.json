@@ -1,9 +1,9 @@
 {
-  "x2/cpnet_full": {
+  "x2/priorfuse_full": {
     "checkpoint": "runs/x2/priorfuse/last.pt",
     "validation_report": "runs/x2/priorfuse/validation_010000/report.json"
   },
-  "x2/cpnet_scratch": {
+  "x2/priorfuse_ablation": {
     "checkpoint": "runs/x2/ablation/last.pt",
     "validation_report": "runs/x2/ablation/validation_010000/report.json"
   },
@@ -19,11 +19,11 @@
     "checkpoint": null,
     "validation_report": "runs/x2/bicubic/validation_010000/report.json"
   },
-  "x4/cpnet_full": {
+  "x4/priorfuse_full": {
     "checkpoint": "runs/x4/priorfuse/last.pt",
     "validation_report": "runs/x4/priorfuse/validation_010000/report.json"
   },
-  "x4/cpnet_scratch": {
+  "x4/priorfuse_ablation": {
     "checkpoint": "runs/x4/ablation/last.pt",
     "validation_report": "runs/x4/ablation/validation_010000/report.json"
   },

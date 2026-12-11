@@ -107,7 +107,8 @@ class WindowMSA(nn.Module):
         return y[:, :h0, :w0].permute(0, 3, 1, 2).contiguous()
 
 
-class GCTB(nn.Module):
+class GLCB(nn.Module):
+    """Gated local-context block."""
     def __init__(self, dim, heads, window=8, shift=0, mlp_ratio=2):
         super().__init__()
         self.msa = WindowMSA(dim, heads, window, shift)
@@ -123,7 +124,7 @@ class GCTB(nn.Module):
 class ResidualGroup(nn.Module):
     def __init__(self, dim, depth, heads, window, mlp_ratio):
         super().__init__()
-        self.blocks = nn.Sequential(*[GCTB(dim, heads, window, 0 if i % 2 == 0 else window // 2,
+        self.blocks = nn.Sequential(*[GLCB(dim, heads, window, 0 if i % 2 == 0 else window // 2,
                                                      mlp_ratio) for i in range(depth)])
         self.conv = nn.Conv2d(dim, dim, 3, padding=1)
 
@@ -169,7 +170,8 @@ class VectorQuantizer(nn.Module):
                            'indices': ids.reshape(z.shape[0], z.shape[2], z.shape[3])}
 
 
-class CCAFM(nn.Module):
+class PFCF(nn.Module):
+    """Prior-feature channel fusion."""
     def __init__(self, dim, ratio=2):
         super().__init__()
         self.q = nn.Sequential(LayerNorm2d(dim), nn.Conv2d(dim, dim, 1))
@@ -201,23 +203,29 @@ class ModelConfig:
     beta: float = .25
     vq_chunk: int = 4096
     gate: str = 'multiply'
-    fusion: str = 'ccafm'
     channel_normalization: str = 'cosine_softmax'
 
+    @classmethod
+    def from_dict(cls, values):
+        values = dict(values)
+        # Older checkpoints stored a selector; this architecture always uses PFCF.
+        values.pop('fusion', None)
+        return cls(**values)
 
-class CPNet(nn.Module):
+
+class PriorFuseSR(nn.Module):
     def __init__(self, config=None):
         super().__init__()
-        self.config = ModelConfig(**config) if isinstance(config, dict) else (config or ModelConfig())
+        self.config = ModelConfig.from_dict(config) if isinstance(config, dict) else (config or ModelConfig())
         c = self.config
-        if (c.gate, c.fusion, c.channel_normalization) != ('multiply', 'ccafm', 'cosine_softmax'):
+        if (c.gate, c.channel_normalization) != ('multiply', 'cosine_softmax'):
             raise ValueError('Only the final experiment architecture is supported')
         self.sfe = nn.Conv2d(1, c.dim, 3, padding=1)
         def groups(depths):
             return nn.Sequential(*[ResidualGroup(c.dim, d, c.heads, c.window, c.mlp_ratio) for d in depths])
         self.encoder = groups(c.encoder_depths)
         self.quantizer = VectorQuantizer(c.codebook_size, c.dim, c.beta, c.vq_chunk)
-        self.fusion = CCAFM(c.dim, c.mlp_ratio)
+        self.fusion = PFCF(c.dim, c.mlp_ratio)
         self.decoder = groups(c.decoder_depths)
         self.reconstruct = nn.Conv2d(c.dim, 1, 3, padding=1)
         self.stage = 1

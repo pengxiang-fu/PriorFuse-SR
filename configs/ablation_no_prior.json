@@ -26,7 +26,6 @@
     "beta": 0.25,
     "vq_chunk": 4096,
     "gate": "multiply",
-    "fusion": "ccafm",
     "channel_normalization": "cosine_softmax"
   },
   "training": {
@@ -70,6 +69,6 @@
   "ablation": {
     "initialization": "random_no_guide",
     "HRpretraining_steps": 0,
-    "question": "Effect of HRpretraining in otherwise identical no-guide CPNet"
+    "question": "Effect of jointly removing prior guidance and HR pretraining"
   }
 }

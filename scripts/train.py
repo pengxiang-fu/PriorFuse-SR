@@ -13,10 +13,10 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
-from cpnet.data import IXISlices, StepSampler
-from cpnet.model import WindowMSA, FeedForward
-from cpnet.variants import build_model
-from cpnet.io import atomic_json, save_checkpoint, sha256, source_hashes
+from priorfuse.data import IXISlices, StepSampler
+from priorfuse.model import ModelConfig, WindowMSA, FeedForward
+from priorfuse.variants import build_model
+from priorfuse.io import atomic_json, save_checkpoint, sha256, source_hashes
 
 
 def initialize_transformer(model, std):
@@ -163,14 +163,14 @@ def main():
         state = torch.load(args.init, map_location='cpu', weights_only=False)
         if args.stage != 2 or state['stage'] != 1 or state['step'] < args.require_init_steps:
             raise ValueError('Stage 2 requires the requested completed stage-1 pretraining')
-        if state['model_config'] != dataclasses.asdict(model.config):
+        if ModelConfig.from_dict(state['model_config']) != model.config:
             raise ValueError('Stage-1 architecture/config differs')
         model.load_state_dict(state['model'], strict=True)
         origin = {'checkpoint': str(Path(args.init).resolve()), 'sha256': sha256(args.init), 'step': state['step']}
         del state
     if scratch_no_guide:
-        from cpnet.no_guide import NoGuideCPNet
-        if not isinstance(model,NoGuideCPNet):
+        from priorfuse.no_guide import NoGuidePriorFuseSR
+        if not isinstance(model,NoGuidePriorFuseSR):
             raise ValueError('Scratch ablation must not perform codebook retrieval')
     if args.stage == 2 and not args.init and not args.resume and not scratch_no_guide:
         raise ValueError('Refusing stage 2 with a random untrained prior')
@@ -185,7 +185,7 @@ def main():
     if args.resume:
         state = torch.load(args.resume, map_location='cpu', weights_only=False)
         if (state['stage'] != args.stage or state['scale'] != args.scale or
-                state['model_config'] != dataclasses.asdict(model.config) or
+                ModelConfig.from_dict(state['model_config']) != model.config or
                 state['manifest_sha256'] != manifest_sha or state['source_hashes'] != hashes or
                 state['config'] != cfg):
             raise ValueError('Resume protocol/config/source mismatch')

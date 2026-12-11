@@ -4,8 +4,8 @@ from pathlib import Path
 import unittest
 import torch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from cpnet.swinir import build_swinir,source_paths
-from cpnet.swinir_compat import DropPath
+from priorfuse.swinir import build_swinir,source_paths
+from priorfuse.swinir_compat import DropPath
 
 
 class SwinIRTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class SwinIRTests(unittest.TestCase):
         paths=source_paths()
         original=paths['official'].read_text()
         expected=original.replace('from timm.models.layers import DropPath, to_2tuple, trunc_normal_',
-                                  'from cpnet.swinir_compat import DropPath, to_2tuple, trunc_normal_')
+                                  'from priorfuse.swinir_compat import DropPath, to_2tuple, trunc_normal_')
         self.assertEqual(paths['adapted'].read_text(),expected)
         self.assertIn('Apache License',paths['license'].read_text())
 

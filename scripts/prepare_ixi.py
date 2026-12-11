@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import nibabel as nib
 import numpy as np
-from cpnet.io import sha256, atomic_json
+from priorfuse.io import sha256, atomic_json
 
 
 def prepare(item):

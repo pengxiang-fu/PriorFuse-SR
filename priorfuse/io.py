@@ -34,5 +34,5 @@ def save_checkpoint(path, state):
 
 def source_hashes(root):
     root = Path(root)
-    paths = list((root / 'cpnet').glob('*.py')) + list((root / 'scripts').glob('*.py'))
+    paths = list((root / 'priorfuse').glob('*.py')) + list((root / 'scripts').glob('*.py'))
     return {str(p.relative_to(root)): sha256(p) for p in sorted(paths)}

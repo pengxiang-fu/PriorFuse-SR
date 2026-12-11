@@ -14,16 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import numpy as np
 import torch
-from cpnet.bicubic import FourierLatticeBicubic
-from cpnet.classic_baseline import VDSR
-from cpnet.data import IXISlices
-from cpnet.io import atomic_json, sha256
-from cpnet.swinir import build_swinir
-from cpnet.variants import build_model
+from priorfuse.bicubic import FourierLatticeBicubic
+from priorfuse.classic_baseline import VDSR
+from priorfuse.data import IXISlices
+from priorfuse.io import atomic_json, sha256
+from priorfuse.swinir import build_swinir
+from priorfuse.variants import build_model
 from scripts.evaluate import scores
 
-METHODS = ['cpnet_full', 'cpnet_scratch', 'swinir', 'vdsr', 'bicubic']
-LABELS = {'cpnet_full': 'PriorFuse-SR', 'cpnet_scratch': 'Without guidance and HR pretraining',
+METHODS = ['priorfuse_full', 'priorfuse_ablation', 'swinir', 'vdsr', 'bicubic']
+LABELS = {'priorfuse_full': 'PriorFuse-SR', 'priorfuse_ablation': 'Without guidance and HR pretraining',
           'swinir': 'SwinIR', 'vdsr': 'VDSR', 'bicubic': 'Bicubic'}
 MANIFEST = ROOT / 'data/ixi_t2.json'
 
@@ -52,9 +52,9 @@ def prepare(out):
                                             state['config'].get('scale')))
             assert observed_scale == scale, (key, observed_scale)
             assert state['manifest_sha256'] == manifest_hash, key
-            if method.startswith('cpnet'):
+            if method.startswith('priorfuse'):
                 assert state['stage'] == 2
-                if method == 'cpnet_full': assert state['origin']['step'] == 100000
+                if method == 'priorfuse_full': assert state['origin']['step'] == 100000
                 else: assert state.get('origin') is None
             entry['sha256'] = sha256(path)
             entry['step'] = state['step']
@@ -80,7 +80,7 @@ def prepare(out):
         'precision': 'float32, no autocast, TF32 off, eval/inference mode',
         'preflight': 'One prespecified VAL subject, verify checkpoint inference against existing archived subject means before TEST inference',
         'no_adaptation': 'No training, checkpoint reselection, test-time adaptation, or test-driven tuning',
-        'source_sha256': {str(f.relative_to(ROOT)): sha256(f) for folder in ('cpnet', 'scripts', 'third_party')
+        'source_sha256': {str(f.relative_to(ROOT)): sha256(f) for folder in ('priorfuse', 'scripts', 'third_party')
                           for f in sorted((ROOT / folder).rglob('*.py'))},
     })
     print('FROZEN_TEST_PROTOCOL', str(out / 'protocol.json'), flush=True)
@@ -90,7 +90,7 @@ def load_model(entry, method, scale, device):
     if method == 'bicubic': return FourierLatticeBicubic(scale).to(device).eval()
     assert sha256(entry['checkpoint']) == entry['sha256'], 'Checkpoint changed after protocol freeze'
     state = torch.load(entry['checkpoint'], map_location='cpu', weights_only=False)
-    if method.startswith('cpnet'): model = build_model(state['config']).set_stage(2)
+    if method.startswith('priorfuse'): model = build_model(state['config']).set_stage(2)
     elif method == 'swinir': model = build_swinir(state['config']['model'])
     elif method == 'vdsr': model = VDSR()
     else: raise ValueError(method)
@@ -101,7 +101,7 @@ def load_model(entry, method, scale, device):
 
 def predict(model, sample, method, device):
     result = model(sample['lr'][None].to(device))
-    if method.startswith('cpnet'): result = result[0]
+    if method.startswith('priorfuse'): result = result[0]
     pred = result[0, 0].float().cpu().numpy()
     assert pred.shape == (240, 240) and np.isfinite(pred).all()
     return pred
@@ -185,7 +185,7 @@ def table(out):
         fcntl.flock(lock, fcntl.LOCK_EX)
         rows = []
         all_reports = {}
-        for method in ('bicubic', 'vdsr', 'swinir', 'cpnet_scratch', 'cpnet_full'):
+        for method in ('bicubic', 'vdsr', 'swinir', 'priorfuse_ablation', 'priorfuse_full'):
             row = {'key': method, 'method': LABELS[method]}
             for scale in (2, 4):
                 path = out / f'x{scale}' / method / 'report.json'
@@ -200,11 +200,11 @@ def table(out):
         if complete:
             gains = {}
             for scale in ('x2', 'x4'):
-                full = next(r for r in rows if r['key'] == 'cpnet_full')[scale]
+                full = next(r for r in rows if r['key'] == 'priorfuse_full')[scale]
                 bases = [r for r in rows if r['key'] in ('bicubic', 'vdsr', 'swinir')]
                 best_psnr = max(bases, key=lambda r: r[scale]['psnr'])
                 best_ssim = max(bases, key=lambda r: r[scale]['ssim'])
-                scratch = next(r for r in rows if r['key'] == 'cpnet_scratch')[scale]
+                scratch = next(r for r in rows if r['key'] == 'priorfuse_ablation')[scale]
                 gains[scale] = {'best_psnr_baseline': best_psnr['key'], 'best_ssim_baseline': best_ssim['key'],
                     'psnr_dB': full['psnr'] - best_psnr[scale]['psnr'],
                     'ssim_relative_percent': 100 * (full['ssim'] / best_ssim[scale]['ssim'] - 1),

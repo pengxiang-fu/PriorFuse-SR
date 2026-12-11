@@ -49,17 +49,17 @@ python -m unittest discover -s tests -v
 ## 代码入口
 
 ```text
-cpnet/                   模型、数据、基线和检查点工具
-configs/                 模型配置、基线配置、受试者划分
-scripts/prepare_ixi.py    数据归一化、缓存和清单
-scripts/train.py          HR 预训练及 SR 训练
-scripts/train_baseline.py VDSR / SwinIR 训练（×2、×4）
-scripts/validate.py       固定切片验证
-scripts/test_selected.py  五种方法统一独立测试
-scripts/evaluate.py       PriorFuse-SR 全部有效切片评估
-scripts/infer.py          NIfTI 推理与导出
-tests/                   退化、架构、梯度和训练检查
-third_party/SwinIR/      固定版本源码及原许可证
+priorfuse/                模型、数据、基线和检查点工具
+configs/                  模型配置、基线配置、受试者划分
+scripts/prepare_ixi.py     数据归一化、缓存和清单
+scripts/train.py           HR 预训练及 SR 训练
+scripts/train_baseline.py  VDSR / SwinIR 训练（×2、×4）
+scripts/validate.py        固定切片验证
+scripts/test_selected.py   五种方法统一独立测试
+scripts/evaluate.py        PriorFuse-SR 全部有效切片评估
+scripts/infer.py           NIfTI 推理与导出
+tests/                    退化、架构、梯度和训练检查
+third_party/SwinIR/        固定版本源码及原许可证
 ```
 
-Python 包名 `cpnet` 和原模型类名保留，以兼容现有检查点。当前代码已移除早期探索结构及其运行入口。第三方来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+Python 包名为 `priorfuse`，模型类为 `PriorFuseSR`，核心模块为 GLCB 和 PFCF。当前代码已移除早期探索结构及其运行入口。第三方来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。

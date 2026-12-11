@@ -8,9 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import torch
 from torch.nn import functional as F
-from cpnet.model import CPNet, VectorQuantizer, CCAFM, WindowMSA, partition, reverse
-from cpnet.data import central_mask, kspace_degrade, IXISlices, StepSampler
-from cpnet.io import save_checkpoint
+from priorfuse.model import PriorFuseSR, VectorQuantizer, PFCF, WindowMSA, partition, reverse
+from priorfuse.data import central_mask, kspace_degrade, IXISlices, StepSampler
+from priorfuse.io import save_checkpoint
 
 torch.set_num_threads(1)
 
@@ -86,7 +86,7 @@ class QuantizerTests(unittest.TestCase):
 
 class ArchitectureTests(unittest.TestCase):
     def test_stage1_cannot_bypass_codebook(self):
-        m = CPNet(tiny_config()).set_stage(1).eval()
+        m = PriorFuseSR(tiny_config()).set_stage(1).eval()
         with torch.no_grad():
             m.quantizer.embedding.weight.fill_(.05)
             a = m(torch.zeros(1, 1, 16, 16))[0]
@@ -95,7 +95,7 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_stage2_encoder_fusion_decoder_learn_prior_stays_fixed(self):
         torch.manual_seed(12)
-        m = CPNet(tiny_config()).set_stage(2)
+        m = PriorFuseSR(tiny_config()).set_stage(2)
         old = m.quantizer.embedding.weight.detach().clone()
         opt = torch.optim.Adam([p for p in m.parameters() if p.requires_grad], lr=2e-4)
         for _ in range(3):
@@ -110,16 +110,16 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIsNone(m.quantizer.embedding.weight.grad)
 
     def test_irregular_size_in_both_stages(self):
-        m = CPNet(tiny_config())
+        m = PriorFuseSR(tiny_config())
         for stage in (1, 2):
             m.set_stage(stage)
             y = m(torch.rand(1, 1, 13, 19))[0]
             self.assertEqual(tuple(y.shape), (1, 1, 13, 19))
             self.assertTrue(torch.isfinite(y).all())
 
-    def test_stable_ccafm_invariant_to_spatial_repetition(self):
+    def test_stable_pfcf_invariant_to_spatial_repetition(self):
         # Pointwise inputs repeated spatially should not multiply attention gain.
-        m = CCAFM(8)
+        m = PFCF(8)
         z, p = torch.randn(1, 8, 4, 4), torch.randn(1, 8, 4, 4)
         a = m(z, p)
         b = m(z.repeat(1, 1, 2, 2), p.repeat(1, 1, 2, 2))
