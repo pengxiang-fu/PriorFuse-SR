@@ -1,6 +1,6 @@
 # PriorFuse-SR
 
-本项目为**《医学人工智能作业》**，用于脑 MRI 超分辨率的课程实验。
+本项目为《医学大数据与人工智能》大作业。
 
 **Learning and Fusing High-Resolution Priors for Brain MRI Super-Resolution**
 
