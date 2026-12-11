@@ -14,7 +14,6 @@ import torch
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 from cpnet.data import IXISlices, StepSampler
-from cpnet.model import CPNet
 from cpnet.model import WindowMSA, FeedForward
 from cpnet.variants import build_model
 from cpnet.io import atomic_json, save_checkpoint, sha256, source_hashes
@@ -166,12 +165,7 @@ def main():
             raise ValueError('Stage 2 requires the requested completed stage-1 pretraining')
         if state['model_config'] != dataclasses.asdict(model.config):
             raise ValueError('Stage-1 architecture/config differs')
-        pretrained = (model.stage1_initialization_state(state['model'])
-                      if hasattr(model, 'stage1_initialization_state') else state['model'])
-        missing, unexpected = model.load_state_dict(pretrained, strict=False)
-        allowed_missing = getattr(model, 'pretrained_missing_prefixes', ('retrieval.',))
-        if unexpected or any(not key.startswith(allowed_missing) for key in missing):
-            raise ValueError(f'Unexpected pretrained mismatch: {missing}, {unexpected}')
+        model.load_state_dict(state['model'], strict=True)
         origin = {'checkpoint': str(Path(args.init).resolve()), 'sha256': sha256(args.init), 'step': state['step']}
         del state
     if scratch_no_guide:
@@ -187,9 +181,6 @@ def main():
     start = 0
     manifest = str((root / cfg['data']['manifest']).resolve())
     manifest_sha = sha256(manifest)
-    bank_initialization = None
-    if args.init and hasattr(model, 'initialize_stage2_prior'):
-        bank_initialization = model.initialize_stage2_prior(origin['sha256'], manifest_sha, seed, args.scale)
     hashes = source_hashes(root)
     if args.resume:
         state = torch.load(args.resume, map_location='cpu', weights_only=False)
@@ -242,8 +233,6 @@ def main():
                 'trainable_parameters': sum(p.numel() for p in model.parameters() if p.requires_grad),
                 'training_slices': len(train), 'validation_slices': len(val)}
     atomic_json(run / 'metadata.json', metadata)
-    if bank_initialization is not None:
-        atomic_json(run / 'paired_bank_initialization.json', bank_initialization)
     print(json.dumps(metadata, ensure_ascii=False), flush=True)
     model.train()
     if args.stage == 1 and start == 0 and cfg['training'].get('codebook_init', 'uniform') == 'train_kmeans':
@@ -278,22 +267,8 @@ def main():
                 for name in ('sfe', 'encoder', 'decoder', 'reconstruct', 'quantizer', 'fusion'):
                     module = getattr(model, name)
                     grad_gate[name] = sum(float(p.grad.detach().abs().sum()) for p in module.parameters() if p.grad is not None)
-                if hasattr(model, 'retrieval'):
-                    grad_gate['retrieval'] = sum(float(p.grad.detach().abs().sum()) for p in model.retrieval.parameters() if p.grad is not None)
-                for name in getattr(model, 'extra_stage2_modules', ()):
-                    module = getattr(model, name)
-                    grad_gate[name] = sum(float(p.grad.detach().abs().sum()) for p in module.parameters() if p.grad is not None)
-                expected = ['sfe', 'encoder', 'decoder', 'reconstruct', 'quantizer' if args.stage == 1 else 'fusion']
-                if args.stage == 2:
-                    expected.extend(getattr(model, 'extra_stage2_modules', ()))
-                frozen_modules = getattr(model, 'frozen_stage2_modules', ()) if args.stage == 2 else ()
-                expected = [name for name in expected if name not in frozen_modules]
-                if any(grad_gate[name] != 0 for name in frozen_modules):
-                    raise RuntimeError(f'Frozen feature coordinates received gradients: {grad_gate}')
-                if args.stage == 2 and cfg.get('variant', {}).get('mode') in ('spatial', 'shuffled', 'conv'):
-                    expected.append('retrieval')
-                if args.stage == 2 and cfg.get('variant', {}).get('version') == 3 and 'retrieval' not in expected:
-                    expected.append('retrieval')
+                expected = ['sfe', 'encoder', 'decoder', 'reconstruct',
+                            'quantizer' if args.stage == 1 else 'fusion']
                 if any(not np.isfinite(grad_gate[k]) or grad_gate[k] <= 0 for k in expected):
                     raise RuntimeError(f'Dead/nonfinite gradient branch: {grad_gate}')
                 if args.stage == 2 and grad_gate['quantizer'] != 0:
@@ -309,12 +284,6 @@ def main():
                    'codebook': float(stats['codebook']), 'codes_used': int(stats['codes_used']),
                    'perplexity': float(stats['perplexity']), 'lr_next': optimizer.param_groups[0]['lr'],
                    'seconds': time.monotonic() - t0}
-            for key in ('retrieval_changed', 'retrieval_entropy', 'retrieval_confidence',
-                        'retrieval_neighbor_influence', 'paired_delta_rms', 'paired_gain',
-                        'detail_gain', 'detail_small_weight', 'detail_large_weight', 'detail_relative_rms',
-                        'predicted_residual_rms'):
-                if key in stats:
-                    row[key] = float(stats[key])
             log.write(json.dumps(row) + '\n')
             losses.append(row['l1'])
             if step % 50 == 0 or step == start + 1 or step == steps:

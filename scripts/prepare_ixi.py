@@ -13,7 +13,7 @@ from cpnet.io import sha256, atomic_json
 
 
 def prepare(item):
-    path, cache, split, fingerprint = item
+    path, cache, split = item
     image = nib.load(path)
     a = image.get_fdata(dtype=np.float32)
     if a.ndim != 3 or not np.isfinite(a).all():
@@ -79,7 +79,7 @@ def main():
     manifest.parent.mkdir(parents=True, exist_ok=True)
     if manifest.exists():
         raise FileExistsError(f'Refusing to overwrite frozen manifest: {manifest}')
-    inputs = [(str(f), args.cache, assignment[str(f)], '') for f in files]
+    inputs = [(str(f), args.cache, assignment[str(f)]) for f in files]
     subjects = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
         for record in pool.map(prepare, inputs):

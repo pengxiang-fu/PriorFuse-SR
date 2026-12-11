@@ -31,10 +31,10 @@ class FourierTests(unittest.TestCase):
 
     def test_known_low_and_high_sinusoids(self):
         t = np.arange(32)[None, :]
-        low = np.broadcast_to(np.cos(2 * np.pi * t / 32), (32, 32)).astype(np.float32)
-        high = np.broadcast_to(np.cos(2 * np.pi * 12 * t / 32), (32, 32)).astype(np.float32)
-        np.testing.assert_allclose(kspace_degrade(low, 4, 'real'), low, atol=1e-6)
-        np.testing.assert_allclose(kspace_degrade(high, 4, 'real'), 0, atol=1e-6)
+        low = np.broadcast_to((.5 + .2 * np.cos(2 * np.pi * t / 32)), (32, 32)).astype(np.float32)
+        high = np.broadcast_to((.5 + .2 * np.cos(2 * np.pi * 12 * t / 32)), (32, 32)).astype(np.float32)
+        np.testing.assert_allclose(kspace_degrade(low, 4), low, atol=1e-6)
+        np.testing.assert_allclose(kspace_degrade(high, 4), .5, atol=1e-6)
 
     def test_full_slice_degradation_precedes_crop(self):
         with tempfile.TemporaryDirectory() as d:
@@ -109,20 +109,17 @@ class ArchitectureTests(unittest.TestCase):
         self.assertTrue(torch.equal(old, m.quantizer.embedding.weight))
         self.assertIsNone(m.quantizer.embedding.weight.grad)
 
-    def test_irregular_size_and_both_attention_variants(self):
-        for mode in ('none', 'cosine_softmax'):
-            c = tiny_config()
-            c['channel_normalization'] = mode
-            m = CPNet(c)
-            for stage in (1, 2):
-                m.set_stage(stage)
-                y = m(torch.rand(1, 1, 13, 19))[0]
-                self.assertEqual(tuple(y.shape), (1, 1, 13, 19))
-                self.assertTrue(torch.isfinite(y).all())
+    def test_irregular_size_in_both_stages(self):
+        m = CPNet(tiny_config())
+        for stage in (1, 2):
+            m.set_stage(stage)
+            y = m(torch.rand(1, 1, 13, 19))[0]
+            self.assertEqual(tuple(y.shape), (1, 1, 13, 19))
+            self.assertTrue(torch.isfinite(y).all())
 
     def test_stable_ccafm_invariant_to_spatial_repetition(self):
         # Pointwise inputs repeated spatially should not multiply attention gain.
-        m = CCAFM(8, normalization='cosine_softmax')
+        m = CCAFM(8)
         z, p = torch.randn(1, 8, 4, 4), torch.randn(1, 8, 4, 4)
         a = m(z, p)
         b = m(z.repeat(1, 1, 2, 2), p.repeat(1, 1, 2, 2))

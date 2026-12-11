@@ -6,7 +6,6 @@ an image residual. We train on the existing same-grid Fourier LR inputs.
 Adam/L1/warmup are our shared MRI training protocol, not original VDSR SGD/MSE.
 """
 import math
-import torch
 from torch import nn
 
 

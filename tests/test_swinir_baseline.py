@@ -21,7 +21,7 @@ class SwinIRTests(unittest.TestCase):
 
     def test_padding_train_gradients_and_checkpoint_roundtrip(self):
         root=Path(__file__).resolve().parents[1]
-        config=json.loads((root/'configs/swinir_ixi_x4_10k.json').read_text())['model']
+        config=json.loads((root/'configs/baselines.json').read_text())['swinir']['model']
         config.update(img_size=16,embed_dim=24,depths=[2,2],num_heads=[3,3])
         model=build_swinir(config)
         x=torch.rand(2,1,15,19);target=torch.rand_like(x)

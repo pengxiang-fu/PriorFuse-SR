@@ -11,7 +11,6 @@ import torch
 from skimage.metrics import structural_similarity
 from cpnet.data import IXISlices
 from cpnet.io import atomic_json, sha256
-from cpnet.model import CPNet
 from cpnet.variants import build_model
 
 

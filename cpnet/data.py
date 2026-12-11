@@ -20,29 +20,24 @@ def central_mask(shape, scale):
 
 
 def kspace_degrade(hr, scale, inverse='magnitude'):
+    if inverse != 'magnitude':
+        raise ValueError('The final protocol uses magnitude inverse FFT')
     if scale == 1:
         return np.array(hr, dtype=np.float32, copy=True)
     k = np.fft.fftshift(np.fft.fft2(hr, norm='ortho'))
     low = np.fft.ifft2(np.fft.ifftshift(k * central_mask(hr.shape, scale)), norm='ortho')
-    if inverse == 'magnitude':
-        low = np.abs(low)
-    elif inverse == 'real':
-        low = low.real
-    else:
-        raise ValueError(inverse)
+    low = np.abs(low)
     # No independent LR normalization, clipping, Gaussian noise or blur.
     return np.asarray(low, dtype=np.float32)
 
 
 class IXISlices(Dataset):
     def __init__(self, manifest, split, scale=1, patch=None, augment=False, seed=2026,
-                 inverse='magnitude', max_open=8, indices=None):
+                 inverse='magnitude', max_open=8):
         self.manifest_path = Path(manifest)
         self.manifest = json.loads(self.manifest_path.read_text())
         self.subjects = {s['id']: s for s in self.manifest['subjects'] if s['split'] == split}
         self.samples = [(sid, z) for sid, s in self.subjects.items() for z in s['slices']]
-        if indices is not None:
-            self.samples = [self.samples[i] for i in indices]
         self.scale, self.patch, self.augment, self.seed = scale, patch, augment, seed
         self.inverse, self.max_open = inverse, max_open
         self._open = OrderedDict()

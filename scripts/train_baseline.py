@@ -39,8 +39,8 @@ def main():
     p.add_argument('--workers',type=int,default=4)
     a=p.parse_args()
     root=Path(__file__).resolve().parents[1]
-    refs=json.loads((root/'configs/baseline_references.json').read_text())
-    cfg=copy.deepcopy(refs[a.method]['config'])
+    refs=json.loads((root/'configs/baselines.json').read_text())
+    cfg=copy.deepcopy(refs[a.method])
     if a.method=='swinir':
         cfg['acquisition_scale']=a.scale
         cfg['name']=f'SwinIR-grayscale-same-grid-MRI-x{a.scale}-10k'
@@ -50,7 +50,7 @@ def main():
         cfg['scale']=a.scale
         tc=cfg
     tc['steps']=a.steps
-    data_cfg=refs['cpnet_full']['config']['data']
+    data_cfg=refs['data']
     device=torch.device(a.device)
     configure(cfg['seed'],device)
     manifest=root/data_cfg['manifest']
@@ -77,7 +77,7 @@ def main():
     elif a.resume:
         raise FileNotFoundError('No checkpoint for requested resume')
     metadata={'method':a.method,'scale':a.scale,'steps':a.steps,'config':cfg,'manifest_sha256':manifest_hash,
-              'source_hashes':hashes,'reference_x4':refs[a.method]['checkpoint'],
+              'source_hashes':hashes,
               'parameters':sum(p.numel() for p in model.parameters()),'job_id':os.environ.get('SLURM_JOB_ID'),
               'device':str(device),'schedule_note':'Preserves each method archived x4 LR schedule; VDSR does not use the CPNet 5k/7.5k/9k decay',
               'diagnostic':a.steps!=10000}

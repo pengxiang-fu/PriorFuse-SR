@@ -1,10 +1,8 @@
-"""CPNet: GCTB residual groups, nearest codebook, and channel cross fusion.
+"""PriorFuse-SR: HR codebook learning and gated prior-feature reconstruction.
 
-See docs/reproduction.md for choices absent from the source paper. In particular
-we implement Eq. (2) literally rather than silently using standard VQ weights.
+Configuration and training protocol: docs/REPRODUCE.md.
 """
 from dataclasses import dataclass
-import math
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -110,31 +108,23 @@ class WindowMSA(nn.Module):
 
 
 class GCTB(nn.Module):
-    def __init__(self, dim, heads, window=8, shift=0, mlp_ratio=2, gate='multiply'):
+    def __init__(self, dim, heads, window=8, shift=0, mlp_ratio=2):
         super().__init__()
         self.msa = WindowMSA(dim, heads, window, shift)
         self.conv = nn.Sequential(LayerNorm2d(dim), nn.Conv2d(dim, dim, 3, padding=1))
         self.ffn = FeedForward(dim, mlp_ratio)
-        self.gate = gate
 
     def forward(self, x):
         attn = self.msa(x)
-        if self.gate == 'multiply':
-            mixed = attn * self.conv(x)   # Eq. (3): no invented sigmoid.
-        elif self.gate == 'add':
-            mixed = attn + self.conv(x)
-        elif self.gate == 'attention_only':
-            mixed = attn
-        else:
-            raise ValueError(self.gate)
+        mixed = attn * self.conv(x)
         return self.ffn(x + mixed)
 
 
 class ResidualGroup(nn.Module):
-    def __init__(self, dim, depth, heads, window, mlp_ratio, gate):
+    def __init__(self, dim, depth, heads, window, mlp_ratio):
         super().__init__()
         self.blocks = nn.Sequential(*[GCTB(dim, heads, window, 0 if i % 2 == 0 else window // 2,
-                                                     mlp_ratio, gate) for i in range(depth)])
+                                                     mlp_ratio) for i in range(depth)])
         self.conv = nn.Conv2d(dim, dim, 3, padding=1)
 
     def forward(self, x):
@@ -180,36 +170,21 @@ class VectorQuantizer(nn.Module):
 
 
 class CCAFM(nn.Module):
-    def __init__(self, dim, ratio=2, normalization='none'):
+    def __init__(self, dim, ratio=2):
         super().__init__()
         self.q = nn.Sequential(LayerNorm2d(dim), nn.Conv2d(dim, dim, 1))
         self.k = nn.Sequential(LayerNorm2d(dim), nn.Conv2d(dim, dim, 1))
         self.v = nn.Sequential(LayerNorm2d(dim), nn.Conv2d(dim, dim, 1))
         self.ffn = FeedForward(dim, ratio)
-        self.normalization = normalization
-        if normalization == 'cosine_softmax':
-            self.temperature = nn.Parameter(torch.ones(()))
+        self.temperature = nn.Parameter(torch.ones(()))
 
     def forward(self, z, prior):
         q = self.q(z).flatten(2).transpose(1, 2)       # B,N,C
         k = self.k(prior).flatten(2)                 # B,C,N
         v = self.v(prior).flatten(2).transpose(1, 2)  # B,N,C
-        # Paper's stated Q@K produces NxN, contradicting its stated CxC.
-        # K@Q is the dimensionally consistent channel form, V@A is NxC.
-        if self.normalization == 'cosine_softmax':
-            # Disclosed stable variant, authorized by user: normalize spatial
-            # vectors before computing channel similarities (not a new claim).
-            a = F.normalize(k.float(), dim=-1) @ F.normalize(q.float(), dim=1)
-            a = (a * self.temperature).softmax(dim=-2)
-        else:
-            a = k.float() @ q.float()
-        if self.normalization == 'softmax':
-            a = (a / math.sqrt(q.shape[1])).softmax(dim=-2)
-        elif self.normalization == 'mean':
-            a = a / q.shape[1]
-        elif self.normalization not in ('none', 'cosine_softmax'):
-            raise ValueError(self.normalization)
-        # Fig. 3 contains matrix products, no explicit softmax or normalization.
+        # Channel correlation: K@Q is CxC; normalize over prior channels.
+        a = F.normalize(k.float(), dim=-1) @ F.normalize(q.float(), dim=1)
+        a = (a * self.temperature).softmax(dim=-2)
         fused = (v.float() @ a).transpose(1, 2).reshape_as(z).to(z.dtype)
         return self.ffn(z + fused)
 
@@ -227,7 +202,7 @@ class ModelConfig:
     vq_chunk: int = 4096
     gate: str = 'multiply'
     fusion: str = 'ccafm'
-    channel_normalization: str = 'none'
+    channel_normalization: str = 'cosine_softmax'
 
 
 class CPNet(nn.Module):
@@ -235,12 +210,14 @@ class CPNet(nn.Module):
         super().__init__()
         self.config = ModelConfig(**config) if isinstance(config, dict) else (config or ModelConfig())
         c = self.config
+        if (c.gate, c.fusion, c.channel_normalization) != ('multiply', 'ccafm', 'cosine_softmax'):
+            raise ValueError('Only the final experiment architecture is supported')
         self.sfe = nn.Conv2d(1, c.dim, 3, padding=1)
         def groups(depths):
-            return nn.Sequential(*[ResidualGroup(c.dim, d, c.heads, c.window, c.mlp_ratio, c.gate) for d in depths])
+            return nn.Sequential(*[ResidualGroup(c.dim, d, c.heads, c.window, c.mlp_ratio) for d in depths])
         self.encoder = groups(c.encoder_depths)
         self.quantizer = VectorQuantizer(c.codebook_size, c.dim, c.beta, c.vq_chunk)
-        self.fusion = CCAFM(c.dim, c.mlp_ratio, c.channel_normalization) if c.fusion == 'ccafm' else nn.Conv2d(2 * c.dim, c.dim, 1)
+        self.fusion = CCAFM(c.dim, c.mlp_ratio)
         self.decoder = groups(c.decoder_depths)
         self.reconstruct = nn.Conv2d(c.dim, 1, 3, padding=1)
         self.stage = 1
@@ -265,7 +242,7 @@ class CPNet(nn.Module):
             # Stage 1 cannot bypass quantization via SFE/input image skips.
             result = self.reconstruct(self.decoder(prior))
         else:
-            fused = self.fusion(z, prior) if self.config.fusion == 'ccafm' else self.fusion(torch.cat([z, prior], 1))
+            fused = self.fusion(z, prior)
             # The SFE-to-reconstruction skip is explicitly drawn in Fig. 1(b).
             result = self.reconstruct(self.decoder(fused) + shallow)
         return result, vq_loss, stats

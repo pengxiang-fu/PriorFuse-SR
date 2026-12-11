@@ -1,5 +1,7 @@
 # PriorFuse-SR
 
+本项目为**《医学人工智能作业》**，用于脑 MRI 超分辨率的课程实验。
+
 **Learning and Fusing High-Resolution Priors for Brain MRI Super-Resolution**
 
 两阶段脑 MRI 超分辨率：先通过 HR 重建学习离散码本，再冻结码本，将检索先验与连续 LR 特征融合。支持 ×2、×4，包含 Bicubic、VDSR、SwinIR 和同时去掉引导与 HR 预训练的消融版本。
